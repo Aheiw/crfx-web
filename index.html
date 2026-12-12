@@ -64,7 +64,7 @@ h2{font-size:18px}
 .error{color:#a13425}
 .preview{background:#e6f6f1;color:var(--teal);width:46px;height:46px;flex:none}
 .preview svg,#play svg{fill:currentColor}
-.save{color:var(--teal);font-size:14px;font-weight:600;gap:5px}
+.save,.preview-text{color:var(--teal);font-size:14px;font-weight:600;gap:5px}
 progress{display:block;width:100%;height:5px;accent-color:var(--teal);margin-top:5px}
 #notice{padding:10px 14px;margin:14px 0 0;background:#fff2df;color:#8b4b14;border-radius:6px;overflow-wrap:anywhere}
 dialog{padding:0;border:0;border-radius:8px;color:inherit;max-width:calc(100% - 28px);width:430px}
@@ -91,7 +91,7 @@ video{display:block;width:100%;height:100%;position:absolute;object-fit:contain}
 #custom button{background:var(--teal)}
 #loading{z-index:1;max-width:84%;text-align:center;pointer-events:none}
 @media(hover:hover){
- .icon:hover:not(:disabled),.save:hover,.tools button:hover:not(:disabled){background:#e9f2f2;color:var(--teal)}
+ .icon:hover:not(:disabled),.preview-text:hover:not(:disabled),.save:hover,.tools button:hover:not(:disabled){background:#e9f2f2;color:var(--teal)}
  .primary:hover:not(:disabled),#drop:hover .primary{background:#00695f}
  #drop:hover{border-color:#008779}
  #viewer button:hover{background:#ffffff25}
@@ -118,6 +118,8 @@ video{display:block;width:100%;height:100%;position:absolute;object-fit:contain}
  .file{margin-left:5px;font-size:14px}
  .meta{gap:2px 7px;font-size:12px}
  .save{width:40px;padding:0}
+ .preview-text{padding:0 8px;min-width:44px}
+ .preview-text svg{display:none}
  .row .icon{width:36px}
  .panel{padding-left:6px;padding-right:6px}
  .panel .line{gap:0}
@@ -125,10 +127,17 @@ video{display:block;width:100%;height:100%;position:absolute;object-fit:contain}
  #seek{margin:auto;width:94%}
  #viewer .icon{width:40px}
 }
+@media(max-width:430px){
+ .row{flex-wrap:wrap;padding:14px 12px 8px;gap:6px}
+ .file{flex:1 0 calc(100% - 62px)}
+ .preview-text{margin-left:auto}
+ .preview-text svg,.save .desktop{display:inline}
+ .save,.preview-text{width:auto;min-width:64px;padding:0 6px}
+ .row .icon{width:42px}
+}
 @media(max-width:360px){
  .privacy span,.foot span{display:none}
  #clock{font-size:11px}
- .row{flex-wrap:wrap}
  .panel .icon{width:35px!important}
 }
 @media(max-height:540px) and (orientation:landscape){
@@ -194,6 +203,7 @@ SOFTWARE.
 <symbol id="iFileVideo" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M15.033 13.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56v-4.704a.645.645 0 0 1 .967-.56z"/></symbol>
 <symbol id="iArrowRight" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
 <symbol id="iPlay" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+<symbol id="iEye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="iPause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
 <symbol id="iSquare" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
 <symbol id="iDownload" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
@@ -339,7 +349,7 @@ function refresh() {
     ready ? icon('Check')+'转换完成' : '开始转换'+icon('ArrowRight');
   for(const item of items) {
     item.remove.disabled=!!task;
-    item.preview.disabled=!!task && !item.result;
+    item.preview.disabled=item.previewText.disabled=!!task && !item.result;
   }
 }
 function dispose(item) {
@@ -353,17 +363,18 @@ function add(file) {
   row.innerHTML=`<button class="preview" title="播放预览" aria-label="播放预览">${icon('Play')}</button>
     <div class="file"><strong></strong><div class="meta"><span></span><span role="status"></span></div>
     <progress max="100" value="0" hidden></progress></div>
+    <button class="preview-text">${icon('Eye')}预览</button>
     <a class="save" title="下载 MP4" aria-label="下载 MP4" hidden>${icon('Download')}<span class="desktop">下载</span></a>
     <button class="icon share" title="分享或存储到文件" aria-label="分享或存储到文件" hidden>${icon('Share')}</button>
     <button class="icon remove" title="移除" aria-label="移除">${icon('X')}</button>`;
   const find=s=>row.querySelector(s);
-  const item={file,row,preview:find('.preview'),remove:find('.remove'),share:find('.share'),
+  const item={file,row,preview:find('.preview'),previewText:find('.preview-text'),remove:find('.remove'),share:find('.share'),
     status:find('[role=status]'),progress:find('progress'),save:find('a')};
   find('strong').textContent=find('strong').title=file.name;
   find('.meta span').textContent=size(file.size);
   item.status.textContent='待转换';
   item.remove.onclick=()=>{dispose(item);notify();refresh()};
-  item.preview.onclick=()=>openViewer(item);
+  item.preview.onclick=item.previewText.onclick=e=>openViewer(item,e.currentTarget);
   item.share.onclick=async()=>{
     try {await navigator.share({files:[item.result]})}
     catch(e) {if(e.name!=='AbortError') notify('系统分享失败，请尝试下载 MP4。')}
@@ -488,9 +499,10 @@ async function play() {
     if(current && e.name==='NotAllowedError') $('loading').textContent='视频已就绪，轻点播放';
   }
 }
-async function openViewer(item) {
+async function openViewer(item,trigger) {
   if(current) return;
   current=item;
+  item.trigger=trigger;
   $('title').textContent=item.file.name;
   viewer.hidden=false;
   document.body.classList.add('watching');
@@ -523,7 +535,7 @@ function closeViewer() {
   viewer.hidden=true;
   document.body.classList.remove('watching');
   document.querySelector('main').inert=document.querySelector('header').inert=false;
-  last.preview.focus({preventScroll:true});
+  last.trigger.focus({preventScroll:true});
 }
 $('close').onclick=closeViewer;
 $('play').onclick=()=>video.paused?play():video.pause();
